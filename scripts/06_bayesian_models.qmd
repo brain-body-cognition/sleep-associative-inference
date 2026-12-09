@@ -1,0 +1,129 @@
+---
+title: "Bayesian Models (brms)"
+format: gfm
+execute:
+  freeze: true
+  echo: true
+---
+
+```{r}
+here::i_am("scripts/06_bayesian_models.qmd")
+source("scripts/run_utils.R")
+smoke_flag <- tolower(Sys.getenv("BRMS_SMOKE", "0")) %in% c("1","true","yes")
+print(tibble::tibble(smoke_mode = smoke_flag))
+library(dplyr)
+library(readr)
+library(tidyr)
+library(ggplot2)
+library(yaml)
+source("R/summarise_fits.R")
+source("scripts/run_utils.R")
+```
+
+## Fits discovered
+
+```{r}
+fits_dir <- here::here("outputs","models")
+ymls <- list.files(fits_dir, pattern = "\\.yml$", full.names = TRUE)
+rds  <- list.files(fits_dir, pattern = "\\.rds$", full.names = TRUE)
+length(ymls); length(rds)
+
+# Identify brms fits by peeking at RDS class
+is_brms <- function(path) {
+  ok <- FALSE
+  try({
+    obj <- readRDS(path)
+    ok <- inherits(obj, "brmsfit")
+  }, silent = TRUE)
+  ok
+}
+
+brms_rds <- Filter(is_brms, rds)
+brms_ids <- tools::file_path_sans_ext(basename(brms_rds))
+# Use tibble printing to allow n = Inf without error
+tibble::tibble(id = brms_ids) %>% print(n = Inf)
+```
+
+## Diagnostics table (from summary.yml)
+
+```{r}
+sumy_path <- here::here("outputs","summary.yml")
+stopifnot(file.exists(sumy_path))
+sumy <- yaml::read_yaml(sumy_path)
+if (is.null(sumy$brms) || !length(sumy$brms)) {
+  stop("No brms diagnostics found in outputs/summary.yml. Run: make brms-assets")
+}
+model_ids <- vapply(yaml::read_yaml(here::here("config", "models.yml"))$models, function(m) m$id, "")
+stopifnot(all(model_ids %in% names(sumy$brms)))
+diags <- dplyr::bind_rows(lapply(model_ids, function(id) {
+  d <- sumy$brms[[id]]
+  tibble::tibble(id = id,
+                 rhat_max = d$rhat_max %||% NA_real_,
+                 ess_bulk_min = d$ess_bulk_min %||% NA_real_,
+                 ess_tail_min = d$ess_tail_min %||% NA_real_,
+                 n_divergent = d$n_divergent %||% NA_integer_)
+})) %>% dplyr::arrange(id)
+knitr::kable(diags, digits = 3, caption = "Convergence diagnostics for brms fits (from summary.yml)")
+```
+
+## Diagnostics summary
+
+```{r}
+# Pull quick diagnostics from YAML sidecars where available
+read_meta <- function(f) tryCatch(yaml::read_yaml(f), error = function(e) NULL)
+meta <- lapply(ymls, read_meta)
+meta <- meta[!vapply(meta, is.null, logical(1))]
+mdf <- bind_rows(lapply(meta, as.data.frame))
+if (nrow(mdf)) {
+  cols <- c("id","engine","started","ended","elapsed_sec","n_divergent","rhat_max","ess_bulk_min","ess_tail_min")
+  mdf %>% 
+    dplyr::filter(engine == "brms") %>%
+    dplyr::select(dplyr::any_of(cols)) %>%
+    dplyr::arrange(id) %>%
+    knitr::kable(digits = 3, caption = "Run metadata for brms fits (with any available diagnostics)")
+} else {
+  cat("No YAML diagnostics found. Have you run models-bayes?")
+}
+```
+
+## Posterior predictive checks (selected)
+
+```{r}
+set.seed(20260608)
+pp_subset <- head(brms_rds, 2)
+for (p in pp_subset) {
+  fit <- readRDS(p)
+  cat("\n### pp_check: ", tools::file_path_sans_ext(basename(p)), "\n", sep = "")
+  # Use a light pp_check in smoke mode to avoid heavy draws
+  print(try(brms::pp_check(fit, ndraws = 50), silent = TRUE))
+}
+```
+
+## Predicted summaries (selected)
+
+```{r}
+summarise_one <- function(rds_path) {
+  fit <- readRDS(rds_path)
+  sm <- summarise_brms_fit(fit)
+  list(id = tools::file_path_sans_ext(basename(rds_path)), diag = sm$diag, preds = sm$preds)
+}
+
+set.seed(20260608)
+sel <- head(brms_rds, 6)
+summ <- lapply(sel, summarise_one)
+
+# Show predictions where available
+for (s in summ) {
+  cat("\n### ", s$id, "\n", sep = "")
+  if (!is.null(s$preds)) {
+    print(knitr::kable(s$preds, digits = 3, caption = paste0("Predicted means: ", s$id)))
+  } else {
+    cat("(no predictions available)\n")
+  }
+}
+```
+
+## Notes
+
+- This report summarises brms fits saved under `outputs/models/` and provides quick diagnostics and selected predictions.
+- Full model regeneration is documented in `README.md`; this report inspects the packaged saved fits.

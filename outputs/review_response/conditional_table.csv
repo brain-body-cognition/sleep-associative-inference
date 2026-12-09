@@ -1,0 +1,5 @@
+Premise test,Schedule,A–C trials,Observed accuracy (%),Estimated accuracy [95% CrI]
+T1,AM–PM,1157,56.9,".56 [.45, .66]"
+T1,PM–AM,1369,53.8,".52 [.41, .63]"
+T2,AM–PM,908,61.9,".61 [.52, .70]"
+T2,PM–AM,1109,58.8,".58 [.48, .67]"

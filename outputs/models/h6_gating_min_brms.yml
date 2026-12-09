@@ -1,0 +1,8 @@
+id: h6_gating_min_brms
+engine: brms
+family: bernoulli
+started: 2026-06-30 12:12:41.838175
+ended: 2026-06-30 12:20:56.186605
+elapsed_sec: 494.3485386
+singular: .na
+n_divergent: 0

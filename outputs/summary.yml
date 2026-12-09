@@ -1,0 +1,552 @@
+participants:
+  n_analyzed: 167
+brms:
+  banino_monotonic:
+    rhat_max: 1.011195
+    ess_bulk_min: 977.5560236
+    ess_tail_min: 1588.8271493
+    n_divergent: 0
+  h1_max_brms:
+    rhat_max: 1.0111087
+    ess_bulk_min: 516.5331272
+    ess_tail_min: 1080.8677333
+    n_divergent: 0
+  h2_ac_brms:
+    rhat_max: 1.0080704
+    ess_bulk_min: 647.2323047
+    ess_tail_min: 1070.5288033
+    n_divergent: 0
+  h3_confidence_cumulative:
+    rhat_max: 1.0092155
+    ess_bulk_min: 380.3186224
+    ess_tail_min: 430.2739691
+    n_divergent: 0
+  h4_source_cumulative:
+    rhat_max: 1.00602
+    ess_bulk_min: 495.3741898
+    ess_tail_min: 937.913578
+    n_divergent: 0
+  h5_inference_brms:
+    rhat_max: 1.0061373
+    ess_bulk_min: 583.8139892
+    ess_tail_min: 1315.130297
+    n_divergent: 0
+  h6_gating_min_brms:
+    rhat_max: 1.0107476
+    ess_bulk_min: 653.635857
+    ess_tail_min: 1110.9466533
+    n_divergent: 0
+  h7_rt_choice_gaussian:
+    rhat_max: 1.0084035
+    ess_bulk_min: 603.9317128
+    ess_tail_min: 1188.8166842
+    n_divergent: 0
+  indirect:
+    pred_prob:
+      Wake:
+        prob: 0.5397123
+        lo: 0.4366742
+        hi: 0.630905
+        prob_cri_str: .54 [.44, .63]
+      Sleep:
+        prob: 0.5129349
+        lo: 0.4159703
+        hi: 0.6008253
+        prob_cri_str: .51 [.42, .60]
+    above_chance:
+      prob: 0.5255678
+      lo: 0.4286285
+      hi: 0.6101403
+      prob_cri_str: .53 [.43, .61]
+    group_OR:
+      or: 0.8999825
+      lo: 0.7162793
+      hi: 1.1310905
+      or_cri_str: '*OR* = 0.90, 95% CrI [0.72, 1.13]'
+    group_diff_pp:
+      est: -2.6058621
+      lo: -8.1671169
+      hi: 3.0671524
+      pp_cri_str: -2.6 percentage points, 95% CrI [-8.2, 3.1]
+  direct:
+    pred_prob:
+      Wake:
+        T1:
+          AB:
+            prob: 0.9305461
+            lo: 0.8987846
+            hi: 0.9534827
+          BC:
+            prob: 0.9143283
+            lo: 0.8788716
+            hi: 0.940987
+        T2:
+          AB:
+            prob: 0.8326012
+            lo: 0.7740896
+            hi: 0.8807611
+          BC:
+            prob: 0.7939913
+            lo: 0.733334
+            hi: 0.8458743
+      Sleep:
+        T1:
+          AB:
+            prob: 0.9175783
+            lo: 0.8849248
+            hi: 0.9426736
+          BC:
+            prob: 0.9081064
+            lo: 0.8724078
+            hi: 0.935602
+        T2:
+          AB:
+            prob: 0.8363809
+            lo: 0.7835742
+            hi: 0.8782306
+          BC:
+            prob: 0.789101
+            lo: 0.731433
+            hi: 0.8382835
+    forgetting:
+      Wake:
+        or: 0.3675859
+        lo: 0.2905216
+        hi: 0.4597844
+        or_cri_str: '*OR* = 0.37, 95% CrI [0.29, 0.46]'
+      Sleep:
+        or: 0.4156346
+        lo: 0.3336669
+        hi: 0.5142363
+        or_cri_str: '*OR* = 0.42, 95% CrI [0.33, 0.51]'
+    forgetting_pp:
+      Wake:
+        est: 10.8760162
+        lo: 7.7515626
+        hi: 14.3209718
+        pp_cri_str: 10.9 percentage points, 95% CrI [7.8, 14.3]
+      Sleep:
+        est: 9.9622953
+        lo: 7.2465992
+        hi: 13.082203
+        pp_cri_str: 10.0 percentage points, 95% CrI [7.2, 13.1]
+      sleep_minus_wake:
+        est: -0.8787157
+        lo: -4.8910785
+        hi: 2.8136461
+        pp_cri_str: -0.9 percentage points, 95% CrI [-4.9, 2.8]
+    grp_time:
+      or: 1.1268982
+      lo: 0.8632896
+      hi: 1.4874609
+      or_cri_str: '*OR* = 1.13, 95% CrI [0.86, 1.49]'
+    ab_vs_bc:
+      T1:
+        or: 1.1935248
+        lo: 0.8186032
+        hi: 1.7127708
+        or_cri_str: '*OR* = 1.19, 95% CrI [0.82, 1.71]'
+      T2:
+        or: 1.3307404
+        lo: 0.9546278
+        hi: 1.8396494
+        or_cri_str: '*OR* = 1.33, 95% CrI [0.95, 1.84]'
+  confidence:
+    t1:
+      bc_minus_ab:
+        est: 0.1203297
+        lo: 0.082578
+        hi: 0.1630016
+        diff_cri_str: 0.12 [0.08, 0.16]
+  source:
+    group_main:
+      est: 0.0289292
+      lo: -0.0919653
+      hi: 0.1559418
+      diff_cri_str: 0.03 [-0.09, 0.16]
+    group_OR_by_type:
+      ab:
+        or: 0.9941616
+        lo: 0.806834
+        hi: 1.2257724
+        or_cri_str: '*OR* = 0.99, 95% CrI [0.81, 1.23]'
+      bc:
+        or: 1.0662278
+        lo: 0.8666103
+        hi: 1.3111043
+        or_cri_str: '*OR* = 1.07, 95% CrI [0.87, 1.31]'
+      ac:
+        or: 1.0698802
+        lo: 0.865419
+        hi: 1.3207168
+        or_cri_str: '*OR* = 1.07, 95% CrI [0.87, 1.32]'
+  h4_source_ac_cumulative:
+    rhat_max: 1.0030374
+    ess_bulk_min: 1860.122428
+    ess_tail_min: 3989.9208212
+    n_divergent: 0
+    focal_group:
+      rhat: 1.0015263
+      rhat_str: '1.002'
+      ess_bulk: 3150.9962275
+      ess_bulk_str: '3,151'
+      ess_tail: 5733.7596545
+  high_perf_bayes_ac_hi:
+    rhat_max: 1.0053605
+    ess_bulk_min: 738.7902922
+    ess_tail_min: 1265.4446281
+    n_divergent: 0
+  inference:
+    direct_count_main:
+      or: 1.4930472
+      lo: 1.3383991
+      hi: 1.6869016
+      or_cri_str: '*OR* = 1.49, 95% CrI [1.34, 1.69]'
+    group_main:
+      or: 0.9417941
+      lo: 0.7501778
+      hi: 1.1794297
+      or_cri_str: '*OR* = 0.94, 95% CrI [0.75, 1.18]'
+    direct_count_x_sleep:
+      or: 0.9044511
+      lo: 0.719279
+      hi: 1.1057171
+      or_cri_str: '*OR* = 0.90, 95% CrI [0.72, 1.11]'
+  banino:
+    ab_src_linear:
+      or: 1.0736421
+      lo: 0.9735413
+      hi: 1.1870517
+      or_cri_str: '*OR* = 1.07, 95% CrI [0.97, 1.19]'
+    bc_src_linear:
+      or: 1.0887407
+      lo: 0.9970105
+      hi: 1.1894327
+      or_cri_str: '*OR* = 1.09, 95% CrI [1.00, 1.19]'
+    ab_src_x_sleep:
+      or: 1.0589198
+      lo: 0.8916783
+      hi: 1.2439089
+      or_cri_str: '*OR* = 1.06, 95% CrI [0.89, 1.24]'
+    bc_src_x_sleep:
+      or: 0.8965188
+      lo: 0.7541387
+      hi: 1.0523313
+      or_cri_str: '*OR* = 0.90, 95% CrI [0.75, 1.05]'
+  rt:
+    choice:
+      bc_vs_ab:
+        est: 0.0575056
+        lo: 0.0110663
+        hi: 0.1046228
+        b_cri_str: '*b* = 0.06, 95% CrI [0.01, 0.10]'
+      ac_vs_bc:
+        est: 0.2318324
+        lo: 0.1747983
+        hi: 0.2860726
+        b_cri_str: '*b* = 0.23, 95% CrI [0.17, 0.29]'
+      ac_vs_ab_x_sleep:
+        est: 0.0084286
+        lo: -0.0448249
+        hi: 0.0630054
+        b_cri_str: '*b* = 0.01, 95% CrI [-0.04, 0.06]'
+      ac_vs_bc_x_sleep:
+        est: 0.0011896
+        lo: -0.0478195
+        hi: 0.0508121
+        b_cri_str: '*b* = 0.00, 95% CrI [-0.05, 0.05]'
+      ac_vs_direct_mean_x_sleep:
+        est: 0.0042758
+        lo: -0.0435483
+        hi: 0.0534183
+        b_cri_str: '*b* = 0.00, 95% CrI [-0.04, 0.05]'
+    choice_correct:
+      bc_vs_ab:
+        est: 0.0590995
+        lo: 0.0078366
+        hi: 0.1088922
+        b_cri_str: '*b* = 0.06, 95% CrI [0.01, 0.11]'
+      ac_vs_bc:
+        est: 0.2675748
+        lo: 0.2199181
+        hi: 0.3184654
+        b_cri_str: '*b* = 0.27, 95% CrI [0.22, 0.32]'
+      ac_vs_ab_x_sleep:
+        est: -0.006639
+        lo: -0.0645384
+        hi: 0.0525234
+        b_cri_str: '*b* = -0.01, 95% CrI [-0.06, 0.05]'
+      ac_vs_bc_x_sleep:
+        est: -0.0001526
+        lo: -0.0527873
+        hi: 0.0523301
+        b_cri_str: '*b* = 0.00, 95% CrI [-0.05, 0.05]'
+      ac_vs_direct_mean_x_sleep:
+        est: -0.0038807
+        lo: -0.0558727
+        hi: 0.0484487
+        b_cri_str: '*b* = 0.00, 95% CrI [-0.06, 0.05]'
+      prediction:
+        scale: log1p(reaction_time)
+        random_effects: zero
+        group_averaging: equal
+        joint_posterior_draws: 4000
+  gating:
+    weakest_strength:
+      or: 1.2159883
+      lo: 1.1350992
+      hi: 1.302505
+      or_cri_str: '*OR* = 1.22, 95% CrI [1.14, 1.30]'
+    group_main:
+      or: 0.9225974
+      lo: 0.7416295
+      hi: 1.1515358
+      or_cri_str: '*OR* = 0.92, 95% CrI [0.74, 1.15]'
+    weakest_strength_x_sleep:
+      or: 0.9673553
+      lo: 0.8476729
+      hi: 1.1161757
+      or_cri_str: '*OR* = 0.97, 95% CrI [0.85, 1.12]'
+  h7_rt_choice_correct_gaussian:
+    rhat_max: 1.0089437
+    ess_bulk_min: 421.5976684
+    ess_tail_min: 533.4808861
+    n_divergent: 0
+    n_treedepth_hits: 0
+    max_treedepth: 12
+    flagged: no
+  direct_sss:
+    grp_time:
+      or: 1.0472987
+      lo: 0.7896179
+      hi: 1.383647
+      or_cri_str: '*OR* = 1.05, 95% CrI [0.79, 1.38]'
+    sss_c:
+      or: 1.0311701
+      lo: 0.9609856
+      hi: 1.1033427
+      or_cri_str: '*OR* = 1.03, 95% CrI [0.96, 1.10]'
+      coefficient_key: sss_c
+    sss_c_x_time:
+      or: 0.9592283
+      lo: 0.8958038
+      hi: 1.0261354
+      or_cri_str: '*OR* = 0.96, 95% CrI [0.90, 1.03]'
+      coefficient_key: time_f1:sss_c
+    sss_OR_by_time:
+      T1:
+        or: 0.9897122
+        lo: 0.8858227
+        hi: 1.1004673
+        or_cri_str: '*OR* = 0.99, 95% CrI [0.89, 1.10]'
+      T2:
+        or: 1.0742628
+        lo: 0.9862765
+        hi: 1.1671307
+        or_cri_str: '*OR* = 1.07, 95% CrI [0.99, 1.17]'
+    forgetting_pp:
+      Wake:
+        est: 10.1518626
+        lo: 7.1393688
+        hi: 13.7022225
+        pp_cri_str: 10.2 percentage points, 95% CrI [7.1, 13.7]
+      Sleep:
+        est: 10.4757826
+        lo: 7.6329504
+        hi: 13.5912295
+        pp_cri_str: 10.5 percentage points, 95% CrI [7.6, 13.6]
+      sleep_minus_wake:
+        est: 0.2475476
+        lo: -3.7461194
+        hi: 4.4640406
+        pp_cri_str: 0.2 percentage points, 95% CrI [-3.7, 4.5]
+    prediction:
+      sss_c: 0.0
+      sss_observed_mean: 3.2372372
+      random_effects: zero
+      joint_posterior_draws: 4000
+      pair_averaging: equal
+      time_coding:
+        T1: 1.0
+        T2: -1.0
+      grp_time_definition: (T2/T1 odds ratio in Sleep) / (T2/T1 odds ratio in Wake),
+        after equal averaging of AB/BC probabilities
+  h1_sss_brms:
+    rhat_max: 1.0096982
+    ess_bulk_min: 517.2667639
+    ess_tail_min: 655.6869909
+    n_divergent: 0
+    n_treedepth_hits: 0
+    max_treedepth: 12
+    flagged: no
+  indirect_sss:
+    group_OR:
+      or: 0.9171722
+      lo: 0.7157711
+      hi: 1.1827949
+      or_cri_str: '*OR* = 0.92, 95% CrI [0.72, 1.18]'
+    sss_c:
+      or: 0.9857122
+      lo: 0.904539
+      hi: 1.0713108
+      or_cri_str: '*OR* = 0.99, 95% CrI [0.90, 1.07]'
+      coefficient_key: sss_c
+    prediction:
+      sss_c: 0.0
+      sss_observed_mean: 3.239521
+      random_effects: zero
+      joint_posterior_draws: 4000
+  h2_sss_brms:
+    rhat_max: 1.008796
+    ess_bulk_min: 672.6166358
+    ess_tail_min: 1272.0177521
+    n_divergent: 0
+    n_treedepth_hits: 0
+    max_treedepth: 12
+    flagged: no
+confidence:
+  t1:
+    ab:
+      mean: 1.403
+      sd: 0.354
+      mean_str_2dp: '1.40'
+      sd_str_2dp: '0.35'
+    bc:
+      mean: 1.51
+      sd: 0.386
+      mean_str_2dp: '1.51'
+      sd_str_2dp: '0.39'
+source:
+  acc:
+    t2:
+      ab:
+        wake:
+          mean_pct: 65.343
+          se_pct: 2.395
+          mean_pct_str: 65.3%
+          se_pct_str: '2.4'
+          mean_pct_str_1dp: '65.3'
+          se_pct_str_1dp: '2.4'
+        sleep:
+          mean_pct: 67.567
+          se_pct: 2.444
+          mean_pct_str: 67.6%
+          se_pct_str: '2.4'
+          mean_pct_str_1dp: '67.6'
+          se_pct_str_1dp: '2.4'
+      bc:
+        wake:
+          mean_pct: 61.666
+          se_pct: 2.452
+          mean_pct_str: 61.7%
+          se_pct_str: '2.5'
+          mean_pct_str_1dp: '61.7'
+          se_pct_str_1dp: '2.5'
+        sleep:
+          mean_pct: 63.854
+          se_pct: 2.373
+          mean_pct_str: 63.9%
+          se_pct_str: '2.4'
+          mean_pct_str_1dp: '63.9'
+          se_pct_str_1dp: '2.4'
+      ac:
+        wake:
+          mean_pct: 59.388
+          se_pct: 2.842
+          mean_pct_str: 59.4%
+          se_pct_str: '2.8'
+          mean_pct_str_1dp: '59.4'
+          se_pct_str_1dp: '2.8'
+        sleep:
+          mean_pct: 54.688
+          se_pct: 2.691
+          mean_pct_str: 54.7%
+          se_pct_str: '2.7'
+          mean_pct_str_1dp: '54.7'
+          se_pct_str_1dp: '2.7'
+  calibration:
+    ac:
+      overall:
+        ratings:
+          rating_1:
+            'n': 780
+            acc: 0.823
+            se: 0.014
+            acc_pct_str_1dp: '82.3'
+            se_pct_str_1dp: '1.4'
+          rating_2:
+            'n': 839
+            acc: 0.605
+            se: 0.017
+            acc_pct_str_1dp: '60.5'
+            se_pct_str_1dp: '1.7'
+          rating_3:
+            'n': 546
+            acc: 0.513
+            se: 0.021
+            acc_pct_str_1dp: '51.3'
+            se_pct_str_1dp: '2.1'
+          rating_4:
+            'n': 415
+            acc: 0.477
+            se: 0.025
+            acc_pct_str_1dp: '47.7'
+            se_pct_str_1dp: '2.5'
+          rating_5:
+            'n': 262
+            acc: 0.42
+            se: 0.03
+            acc_pct_str_1dp: '42.0'
+            se_pct_str_1dp: '3.0'
+timeouts:
+  t1:
+    decision:
+      'n': 237
+      'N': 6680
+      pct: 3.548
+      pct_str_1dp: '3.5'
+  t2:
+    decision:
+      'n': 761
+      'N': 9999
+      pct: 7.611
+      pct_str_1dp: '7.6'
+secondary:
+  banino:
+    n_trials: 2007
+high_perf:
+  hi_cutoff: 0.75
+  n_high: 97
+  n_high_wake: 44
+  n_high_sleep: 53
+  n_trials: 1927
+  ac_high_prob:
+    Wake:
+      median: 0.598
+      low: 0.472
+      high: 0.712
+      prob_cri_str: .60 [.47, .71]
+    Sleep:
+      median: 0.56
+      low: 0.435
+      high: 0.677
+      prob_cri_str: .56 [.44, .68]
+  ac_high_overall:
+    median: 0.579
+    low: 0.461
+    high: 0.689
+    prob_cri_str: .58 [.46, .69]
+    prob_above_50: 0.918
+  group_or:
+    or: 0.858
+    or_cri_str: '*OR* = 0.86, 95% CrI [0.62, 1.18]'
+  diagnostics:
+    rhat_max: 1.005
+    ess_bulk_min: 738.79
+    ess_tail_min: 1265.445
+    n_divergent: 0
+  sampling:
+    chains: 4
+    iter: 2000
+    warmup: 1000
+    smoke: no

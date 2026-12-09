@@ -1,0 +1,35 @@
+name: sleepgen-osf
+channels:
+  - conda-forge
+dependencies:
+  - r-base=4.5.3
+  - r-tidyverse=2.0.0
+  - r-dplyr=1.1.4
+  - r-tidyr=1.3.2
+  - r-readr=2.1.6
+  - r-purrr=1.2.1
+  - r-tibble=3.3.1
+  - r-ggplot2=4.0.1
+  - r-scales=1.4.0
+  - r-patchwork=1.3.2
+  - r-rlang=1.1.7
+  - r-fs=1.6.6
+  - r-jsonlite=2.0.0
+  - r-yaml=2.3.12
+  - r-here=1.0.2
+  - r-knitr=1.51
+  - r-flextable=0.9.10
+  - r-officer=0.7.3
+  - r-emmeans=2.0.1
+  - r-lme4=1.1_38
+  - r-brms=2.23.0
+  - r-rstan=2.32.7
+  - r-cmdstanr=0.9.0
+  - r-posterior=1.6.1
+  - r-loo=2.9.0
+  - r-bayesplot=1.15.0
+  - r-tidybayes=3.0.7
+  - r-targets=1.11.4
+  - r-tarchetypes=0.13.2
+  - cmdstan=2.38.0
+  - quarto=1.5.57

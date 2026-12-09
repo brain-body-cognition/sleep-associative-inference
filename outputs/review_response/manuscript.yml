@@ -1,0 +1,26 @@
+review_response:
+  t1:
+    am_pm: .56, 95% CrI [.45, .66]
+    pm_am: .52, 95% CrI [.41, .63]
+    difference_pp: -3.7, 95% CrI [-10.2, 3.4]
+  t2:
+    am_pm: .61, 95% CrI [.52, .70]
+    pm_am: .58, 95% CrI [.48, .67]
+    difference_pp: -3.7, 95% CrI [-9.3, 1.8]
+  sss:
+    t2_difference: '1.26'
+    t1_am_mean: '3.07'
+    t1_am_sd: '1.25'
+    t1_pm_mean: '3.37'
+    t1_pm_sd: '1.21'
+    t2_am_mean: '2.55'
+    t2_am_sd: '1.30'
+    t2_pm_mean: '3.80'
+    t2_pm_sd: '1.48'
+  timing:
+    am_mean: '11.69'
+    am_sd: '0.48'
+    am_range: 11.13–13.31
+    pm_mean: '12.04'
+    pm_sd: '0.84'
+    pm_range: 11.23–16.97

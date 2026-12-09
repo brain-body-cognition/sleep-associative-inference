@@ -1,0 +1,8 @@
+id: h4_source_cumulative
+engine: brms
+family: cumulative("logit")
+started: 2026-11-07 07:26:19.248557
+ended: 2026-11-07 07:38:02.804143
+elapsed_sec: 703.5556922
+singular: .na
+n_divergent: 0

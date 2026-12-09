@@ -1,0 +1,8 @@
+id: h2_ac_brms
+engine: brms
+family: bernoulli
+started: 2026-06-30 12:12:34.124863
+ended: 2026-06-30 12:15:55.596399
+elapsed_sec: 201.4716516
+singular: .na
+n_divergent: 0

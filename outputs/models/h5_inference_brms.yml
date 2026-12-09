@@ -1,0 +1,8 @@
+id: h5_inference_brms
+engine: brms
+family: bernoulli
+started: 2026-06-30 12:12:42.141927
+ended: 2026-06-30 12:21:04.942484
+elapsed_sec: 502.8006675
+singular: .na
+n_divergent: 0

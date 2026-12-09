@@ -1,0 +1,111 @@
+models:
+  - id: h2_ac_brms
+    engine: brms
+    controller: bayes
+    family: bernoulli
+    subset: 'time_point == "T2" & type == "ac"'
+    timeout_as: 0
+    timeout_omit: false
+    formula: 'correct ~ group_f + (1 | id) + (1 | item)'
+    # sampling defaults via engine; can override per-spec if needed
+    # adapt_delta: 0.95
+    # max_treedepth: 12
+
+  - id: h2_sss_brms
+    engine: brms
+    controller: bayes
+    family: bernoulli
+    subset: 'time_point == "T2" & type == "ac"'
+    timeout_as: 0
+    timeout_omit: false
+    covariate: session_sss
+    formula: 'correct ~ group_f + sss_c + (1 | id) + (1 | item)'
+
+  - id: h1_max_brms
+    engine: brms
+    controller: bayes
+    family: bernoulli
+    subset: 'type %in% c("ab","bc")'
+    pair_levels: ["ab", "bc"]
+    timeout_as: 0
+    timeout_omit: false
+    formula: 'correct ~ group_f * time_f * pair_f + (1 + time_f * pair_f | id) + (1 + time_f * pair_f | item)'
+
+  # Sensitivity: Session 2 SSS is post-treatment; the primary model remains unadjusted.
+  - id: h1_sss_brms
+    engine: brms
+    controller: bayes
+    family: bernoulli
+    subset: 'type %in% c("ab","bc")'
+    pair_levels: ["ab", "bc"]
+    timeout_as: 0
+    timeout_omit: false
+    covariate: session_sss
+    formula: 'correct ~ group_f * time_f * pair_f + sss_c + sss_c:time_f + (1 + time_f * pair_f | id) + (1 + time_f * pair_f | item)'
+
+  - id: h3_confidence_cumulative
+    engine: brms
+    controller: bayes
+    family: cumulative("logit")
+    subset: 'time_point == "T1" & type %in% c("ab","bc") & !is.na(d_learning_confidence)'
+    rating_col: 'd_learning_confidence'
+    formula: 'rating ~ group_f * pair_f + (1 + pair_f | id) + (1 | item)'
+
+  - id: h4_source_cumulative
+    engine: brms
+    controller: bayes
+    family: cumulative("logit")
+    subset: 'time_point == "T2" & type %in% c("ab","bc","ac") & !is.na(d_source_confidence)'
+    rating_col: 'd_source_confidence'
+    formula: 'rating ~ group_f * type_f + (1 | id) + (1 | item)'
+
+  # H4 AC-only: focused test of Sleep effect on AC source attribution (exploratory)
+  - id: h4_source_ac_cumulative
+    engine: brms
+    controller: bayes
+    family: cumulative("logit")
+    subset: 'time_point == "T2" & type == "ac" & !is.na(d_source_confidence)'
+    rating_col: 'd_source_confidence'
+    iter: 8000
+    warmup: 4000
+    adapt_delta: 0.99
+    max_treedepth: 13
+    formula: 'rating ~ group_f + (1 | id) + (1 | item)'
+
+  - id: h5_inference_brms
+    engine: brms
+    controller: bayes
+    family: bernoulli
+    special: inference
+    formula: 'ac_correct ~ group_f * mo(direct_correct_count_mo) + (1 | id) + (1 | item)'
+
+  - id: h6_gating_min_brms
+    engine: brms
+    controller: bayes
+    family: bernoulli
+    special: gating_min
+    formula: 'AC_correct ~ group_f * mo(weakest_strength_T1_ord) + (1 | id) + (1 | item)'
+
+  - id: h7_rt_choice_gaussian
+    engine: brms
+    controller: bayes
+    family: gaussian
+    special: rt_choice_t2
+    # Longer chains: at 2,000 iterations the group term reached R-hat 1.019
+    iter: 4000
+    warmup: 2000
+    formula: 'log_rt ~ type_f * group_f + (1 + type_f | id) + (1 + type_f | item)'
+
+  - id: h7_rt_choice_correct_gaussian
+    engine: brms
+    controller: bayes
+    family: gaussian
+    special: rt_choice_t2_correct
+    formula: 'log_rt ~ type_f * group_f + (1 + type_f | id) + (1 + type_f | item)'
+
+  - id: banino_monotonic
+    engine: brms
+    controller: bayes
+    family: bernoulli
+    special: banino_provenance
+    formula: 'AC_correct ~ group_f * mo(ABsrc_ord) + group_f * mo(BCsrc_ord) + (1 | id) + (1 | item)'

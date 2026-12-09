@@ -1,0 +1,35 @@
+hi_cutoff: 0.75
+n_high: 97
+n_high_wake: 44
+n_high_sleep: 53
+n_trials: 1927
+ac_high_prob:
+  Wake:
+    median: 0.598348
+    low: 0.47191
+    high: 0.7123716
+    prob_cri_str: .60 [.47, .71]
+  Sleep:
+    median: 0.5603742
+    low: 0.4351617
+    high: 0.6774862
+    prob_cri_str: .56 [.44, .68]
+ac_high_overall:
+  median: 0.5791105
+  low: 0.46068
+  high: 0.6893309
+  prob_cri_str: .58 [.46, .69]
+  prob_above_50: 0.91825
+group_or:
+  or: 0.8580958
+  or_cri_str: '*OR* = 0.86, 95% CrI [0.62, 1.18]'
+diagnostics:
+  rhat_max: 1.0053605
+  ess_bulk_min: 738.7902922
+  ess_tail_min: 1265.4446281
+  n_divergent: 0
+sampling:
+  chains: 4
+  iter: 2000
+  warmup: 1000.0
+  smoke: no

@@ -1,0 +1,8 @@
+id: h3_confidence_cumulative
+engine: brms
+family: cumulative("logit")
+started: 2026-11-07 07:26:14.84028
+ended: 2026-11-07 07:35:13.521857
+elapsed_sec: 538.6816885
+singular: .na
+n_divergent: 0

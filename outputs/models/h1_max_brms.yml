@@ -1,0 +1,8 @@
+id: h1_max_brms
+engine: brms
+family: bernoulli
+started: 2026-06-30 12:12:34.259768
+ended: 2026-06-30 12:53:14.390551
+elapsed_sec: 2440.130909
+singular: .na
+n_divergent: 0

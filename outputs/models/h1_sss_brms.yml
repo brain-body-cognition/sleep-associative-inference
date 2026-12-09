@@ -1,0 +1,29 @@
+id: h1_sss_brms
+engine: brms
+family: bernoulli
+started: 2026-10-24 23:48:37.179728
+ended: 2026-10-25 00:00:01.303368
+elapsed_sec: 684.1237388
+singular: .na
+n_divergent: 0
+rhat_max: 1.0096982
+ess_bulk_min: 517.2667639
+ess_tail_min: 655.6869909
+n_treedepth_hits: 0
+max_treedepth: 12
+flagged: no
+participants: 167
+trials: 13320
+versions:
+  R: 4.4.3
+  brms: 2.22.0
+  cmdstanr: 0.9.0
+  CmdStan: 2.36.0
+sampling:
+  chains: 4
+  iter: 2000.0
+  warmup: 1000.0
+  adapt_delta: 0.95
+  max_treedepth: 12
+  threads: 1
+  seed: 2025

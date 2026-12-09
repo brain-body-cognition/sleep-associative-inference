@@ -1,0 +1,794 @@
+---
+title: "05 Publication Figures and Tables"
+format: gfm
+execute:
+  echo: false
+  freeze: auto
+editor: visual
+---
+
+# Overview
+
+Generates publication-quality figures and tables from packaged model outputs. Also saves previewable images and lists generated artefacts for quick verification.
+
+## Outputs
+
+- Figures: `outputs/figures/publication/*.png`
+- Tables: `outputs/tables/publication/tbl_core_descriptives.ft.rds` (+ `tbl_core_descriptives.md`)
+ - Model specs: `outputs/tables/publication/tbl_models.ft.rds` (+ `tbl_models.md`)
+
+## Code
+
+```{r}
+library(tidyverse)
+library(here)
+here::i_am("scripts/05_publication_outputs.qmd")
+library(ggplot2)
+library(knitr)
+library(flextable)
+library(emmeans)
+library(yaml)
+
+source(here("scripts/assets/theme_axon.R"))
+axon_apply_defaults()
+# Analysis helpers
+source(here("R", "utils_summaries.R"))
+source(here("R", "summarise_fits.R"))
+source(here("R", "fit_model.R"))
+
+dir.create(here("outputs/figures/publication"), showWarnings = FALSE, recursive = TRUE)
+dir.create(here("outputs/tables/publication"), showWarnings = FALSE, recursive = TRUE)
+tables_dir <- here("outputs/tables/publication")
+
+"# Helper to write a lightweight Markdown (pipe) table with optional caption + id"
+write_kable_md <- function(df, path, caption = NULL, id = NULL, digits = 2) {
+  body <- knitr::kable(df, format = "pipe", digits = digits)
+  body_txt <- paste(as.character(body), collapse = "\n")
+  header <- ""
+  if (!is.null(caption) && !is.null(id)) {
+    header <- sprintf("Table: %s {#%s}\n\n", caption, id)
+  }
+  txt <- paste0(header, body_txt, "\n")
+  con <- file(path, open = "wt", encoding = "UTF-8")
+  on.exit(close(con), add = TRUE)
+  writeLines(txt, con)
+}
+
+fmt_ft_apa <- function(ft, widths = NULL, font_size = 11, left_cols = NULL,
+                       max_width = NULL, padding_value = 2) {
+  ft <- ft |>
+    flextable::theme_apa() |>
+    flextable::font(fontname = "Times New Roman", part = "all") |>
+    flextable::fontsize(size = font_size, part = "all") |>
+    flextable::padding(padding = padding_value, part = "all") |>
+    flextable::line_spacing(space = 1, part = "all") |>
+    flextable::valign(valign = "top", part = "all") |>
+    flextable::align(align = "center", part = "all")
+
+  if (!is.null(left_cols) && length(left_cols) > 0) {
+    ft <- flextable::align(ft, j = left_cols, align = "left", part = "all")
+  }
+
+  if (!is.null(widths)) {
+    width_map <- as.list(widths)
+    for (col_name in names(width_map)) {
+      ft <- flextable::width(ft, j = col_name, width = width_map[[col_name]])
+    }
+    ft <- flextable::set_table_properties(ft, layout = "fixed")
+    if (!is.null(max_width)) {
+      ft <- flextable::fit_to_width(ft, max_width = max_width)
+    }
+  } else {
+    ft <- flextable::autofit(ft)
+  }
+
+  ft
+}
+
+ft_from_df <- function(df, widths = NULL, font_size = 11, left_cols = NULL,
+                       max_width = NULL, padding_value = 2) {
+  flextable::flextable(df) |>
+    fmt_ft_apa(
+      widths = widths,
+      font_size = font_size,
+      left_cols = left_cols,
+      max_width = max_width,
+      padding_value = padding_value
+    )
+}
+
+abort_on_nonfinite <- function(df, label) {
+  bad_cols <- names(df)[vapply(
+    df,
+    function(x) is.numeric(x) && any(!is.finite(x)),
+    logical(1)
+  )]
+
+  if (length(bad_cols) > 0) {
+    stop(
+      sprintf("%s contains non-finite numeric values in: %s",
+              label, paste(bad_cols, collapse = ", "))
+    )
+  }
+}
+
+# ------------------------------------------------------------------
+# Bayesian model specification table
+# ------------------------------------------------------------------
+model_specs <- tibble::tribble(
+  ~Section, ~Outcome, ~Family, ~`Fixed effects`, ~`Random effects`,
+  "1. Retention of Direct Associations", "H1. Direct accuracy (A–B/B–C)", "Bernoulli, logit", "Group × Time × Pair",
+  "Participant + Triplet: Time × Pair slopes",
+  "2. A–C Inference Performance", "H2. A–C accuracy at T2", "Bernoulli, logit", "Group",
+  "Participant + Triplet intercepts",
+  "2. A–C Inference Performance", "H3. log1p choice RT", "Gaussian, identity", "Trial type × Group",
+  "Participant + Triplet: Trial type slopes",
+  "3. Mechanisms of Inference", "H4. A–C source ratings at T2", "Cumulative ordinal, logit", "Group",
+  "Participant + Triplet intercepts",
+  "3. Mechanisms of Inference", "H5. A–C accuracy from source", "Bernoulli, logit", "A–B and B–C source (monotonic ordinal) × Group",
+  "Participant + Triplet intercepts",
+  "3. Mechanisms of Inference", "H6a. A–C accuracy from weakest T1 premise strength", "Bernoulli, logit", "Weakest T1 premise strength × Group",
+  "Participant + Triplet intercepts",
+  "3. Mechanisms of Inference", "H6b. A–C accuracy from premise count", "Bernoulli, logit", "Count of correct premises × Group",
+  "Participant + Triplet intercepts"
+)
+
+section_order <- unique(model_specs$Section)
+
+model_specs_display <- purrr::map_dfr(
+  section_order,
+  function(section_name) {
+    df_section <- dplyr::filter(model_specs, Section == section_name)
+
+    tibble::tibble(
+      Outcome = section_name,
+      `Family / link` = "",
+      `Fixed effects` = "",
+      `Random effects` = "",
+      .is_group = TRUE
+    ) %>%
+      dplyr::bind_rows(
+        df_section %>%
+          dplyr::transmute(
+            Outcome,
+            `Family / link` = Family,
+            `Fixed effects`,
+            `Random effects`,
+            .is_group = FALSE
+          )
+      )
+  }
+)
+
+ft_models <- ft_from_df(
+  dplyr::select(model_specs_display, - .is_group),
+  widths = c(
+    Outcome = 2.15,
+    `Family / link` = 1.10,
+    `Fixed effects` = 1.65,
+    `Random effects` = 1.65
+  ),
+  font_size = 11,
+  left_cols = c("Outcome", "Family / link", "Fixed effects", "Random effects"),
+  max_width = 6.55,
+  padding_value = 1.5
+)
+
+group_rows <- which(model_specs_display$.is_group)
+
+ft_models <- ft_models |>
+  flextable::merge_h(i = group_rows, part = "body") |>
+  flextable::bold(i = group_rows, bold = TRUE, part = "body") |>
+  flextable::align(i = group_rows, align = "left", part = "body") |>
+  flextable::padding(i = group_rows, padding.top = 3, padding.bottom = 2, part = "body") |>
+  flextable::hline(
+    i = group_rows,
+    border = officer::fp_border(color = "black", width = 0.6),
+    part = "body"
+  )
+
+saveRDS(ft_models, file.path(tables_dir, "tbl_models.ft.rds"))
+write_kable_md(
+  model_specs %>% dplyr::select(-Section),
+  file.path(tables_dir, "tbl_models.md"),
+               caption = "Bayesian model specifications",
+               id = "tbl-models"
+)
+
+# Decision timeouts reported in the Results: direct trials at T1, all trial types at T2
+df_all <- readr::read_rds(here("data/processed/df_primary.rds"))
+timeout_pct <- function(d) {
+  n <- sum(d$choice_timeout)
+  list(n = n, N = nrow(d), pct = 100 * n / nrow(d), pct_str_1dp = sprintf("%.1f", 100 * n / nrow(d)))
+}
+write_summary("timeouts", list(
+  t1 = list(decision = timeout_pct(dplyr::filter(df_all, time_point == "T1", type %in% c("ab", "bc")))),
+  t2 = list(decision = timeout_pct(dplyr::filter(df_all, time_point == "T2")))
+), replace = TRUE)
+
+# Generating publication figures...
+
+# Figure 1: Three-way interaction plot
+brms_pred_path <- here("outputs/models/brms_preds/h1_max_brms_preds.rds")
+if (!file.exists(brms_pred_path)) {
+  stop("Missing ", brms_pred_path, ". Run: make brms-assets (after models-bayes)")
+}
+brms_pred <- readRDS(brms_pred_path)
+
+# Helper: extract first present column name from candidate list
+pick_col <- function(nm, candidates) {
+  inter <- intersect(candidates, nm)
+  if (length(inter) == 0) return(NA_character_)
+  inter[[1]]
+}
+
+# Try to build the plotting frame from brms predictions; fail fast if grid incomplete
+three_way_df <- (function() {
+  nm <- names(brms_pred)
+  col_group <- pick_col(nm, c("group_f","group","Group"))
+  col_time  <- pick_col(nm, c("time_f","time_point","Time"))
+  col_pair  <- pick_col(nm, c("pair_f","pair","type","Pair"))
+  col_mean  <- pick_col(nm, c("mean","Estimate","pred"))
+  col_q025  <- pick_col(nm, c("q025","lo","lower"))
+  col_q975  <- pick_col(nm, c("q975","hi","upper"))
+
+  tmp <- tibble::tibble(
+    group      = if (!is.na(col_group)) brms_pred[[col_group]] else NA,
+    time_point = if (!is.na(col_time))  brms_pred[[col_time]]  else NA,
+    type       = if (!is.na(col_pair))  brms_pred[[col_pair]]  else NA,
+    mean       = if (!is.na(col_mean))  brms_pred[[col_mean]]  else NA_real_,
+    q025       = if (!is.na(col_q025))  brms_pred[[col_q025]]  else NA_real_,
+    q975       = if (!is.na(col_q975))  brms_pred[[col_q975]]  else NA_real_
+  ) %>%
+    dplyr::filter(!is.na(group), !is.na(time_point), !is.na(type))
+
+  have_cells <- dplyr::n_distinct(tmp$group) >= 2 && dplyr::n_distinct(tmp$time_point) >= 2 && any(tolower(tmp$type) == "ab") && any(tolower(tmp$type) == "bc")
+
+  # Require complete grid: for each present group, both T1/T2 × {ab,bc} must have non-missing means
+  tmp2 <- dplyr::mutate(tmp, type = tolower(type))
+  req_grid <- tidyr::expand_grid(group = unique(tmp2$group), time_point = c("T1","T2"), type = c("ab","bc"))
+  present  <- tmp2 %>% dplyr::filter(!is.na(mean)) %>% dplyr::distinct(group, time_point, type)
+  grid_ok  <- nrow(dplyr::anti_join(req_grid, present, by = c("group","time_point","type"))) == 0
+
+  if (!(have_cells && grid_ok)) {
+    stop("BRMS predictions incomplete: require non-missing estimates for every Group×{T1,T2}×{A–B,B–C}. Regenerate via make brms-assets (after models-bayes).")
+  }
+
+  # Aggregate to Group × Time × Pair
+  tmp %>%
+    dplyr::mutate(type = tolower(type)) %>%
+    dplyr::group_by(group, time_point, type) %>%
+    dplyr::summarise(
+      mean_acc = 100 * mean(mean, na.rm = TRUE),
+      se_acc = {
+        if (all(is.na(q025)) || all(is.na(q975))) {
+          # use SD of means as a simple SE proxy
+          100 * stats::sd(mean, na.rm = TRUE) / sqrt(dplyr::n())
+        } else {
+          100 * mean(q975 - q025, na.rm = TRUE) / (2 * 1.96)
+        }
+      },
+      .groups = "drop"
+    )
+})()
+
+# [PARTICIPANT DATA] Calculate participant-level means for "Spaghetti" background lines
+subj_means <- readr::read_rds(here("data/processed/df_primary.rds")) %>%
+  dplyr::filter(type %in% c("ab", "bc"), time_point %in% c("T1", "T2")) %>%
+  dplyr::mutate(
+    Pair  = factor(type, levels = c("ab", "bc"), labels = c("A–B", "B–C")),
+    Group = recode_group_publication(group),
+    Time  = factor(time_point, levels = c("T1", "T2"))
+  ) %>%
+  dplyr::group_by(id, Group, Time, Pair) %>%
+  dplyr::summarise(
+    mean_acc = 100 * mean(correct, na.rm = TRUE),
+    n_trials = dplyr::n(),
+    .groups = "drop"
+  ) %>%
+  dplyr::filter(n_trials > 0) %>%
+  dplyr::group_by(id, Group, Pair) %>%
+  dplyr::filter(dplyr::n() == 2) %>%
+  dplyr::ungroup() %>%
+  dplyr::select(-n_trials)
+
+three_way_plot_df <- three_way_df %>%
+  mutate(
+    Pair = factor(type, levels = c("ab", "bc"), labels = c("A–B", "B–C")),
+    Group = recode_group_publication(group),
+    Time  = factor(time_point, levels = c("T1", "T2"))
+  )
+assert_plot_data(three_way_plot_df, c("mean_acc", "se_acc"), "Figure 3 summary data")
+
+pd <- position_dodge(width = 0.15)
+
+fig_three_way <- ggplot(three_way_plot_df, aes(x = Time, y = mean_acc, colour = Group, group = Group)) +
+  # LAYER 1: Participant spaghetti (one line per id) - No dodging for raw slopes
+  geom_line(data = subj_means,
+            aes(x = Time, y = mean_acc, group = interaction(id, Group), colour = Group),
+            linewidth = 0.3, alpha = axon_raw_point_alpha, inherit.aes = FALSE) +
+  # LAYER 2: Model Estimates
+  geom_line(position = pd, linewidth = axon_group_linewidth) +
+  geom_point(position = pd, size = axon_group_point_size) +
+  geom_errorbar(aes(x = Time, ymin = mean_acc - se_acc, ymax = mean_acc + se_acc, colour = Group),
+                position = position_dodge(width = 0.1), width = axon_group_errorbar_width, linewidth = axon_group_errorbar_linewidth) +
+  geom_hline(yintercept = 50, linetype = "dashed", colour = "grey40") +
+  facet_wrap(~ Pair) +
+  labs(x = "Time Point", y = "Accuracy (%)", colour = "Group") +
+  scale_y_continuous(limits = c(0, 100), breaks = seq(0, 100, 10), expand = expansion(mult = c(0, 0))) +
+  scale_colour_group_axon() +
+  theme_axon(base_size = 12) +
+  theme(panel.grid.minor = element_blank(), panel.grid.major.x = element_blank())
+ggsave_publication("fig_three_way_interaction", fig_three_way, width = 8, height = 6)
+
+# Core Descriptives table (participant-level means and SDs)
+df_core <- readr::read_rds(here("data/processed/df_primary.rds")) %>%
+  mutate(
+    Group = recode_group_publication(group),
+    Time = factor(time_point, levels = c("T1", "T2")),
+    `Trial type` = factor(type, levels = c("ab", "bc", "ac"), labels = c("A–B", "B–C", "A–C")),
+    timeout = choice_timeout
+  )
+
+acc_by_pp <- df_core %>%
+  group_by(id, Group, Time, `Trial type`) %>%
+  summarise(
+    n_acc = sum(!is.na(correct)),
+    acc = mean(correct, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+rt_by_pp <- df_core %>%
+  filter(!timeout, !is.na(reaction_time)) %>%
+  group_by(id, Group, Time, `Trial type`) %>%
+  summarise(
+    n_rt = dplyr::n(),
+    rtc = mean(reaction_time, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+cell_by_pp <- acc_by_pp %>%
+  left_join(rt_by_pp, by = c("id", "Group", "Time", "Trial type"))
+
+bad_core_cells <- cell_by_pp %>%
+  filter(n_acc == 0)
+
+if (nrow(bad_core_cells) > 0) {
+  stop("Core descriptives has participant cells with no scored accuracy trials.")
+}
+
+core_tab_stats <- cell_by_pp %>%
+  group_by(Group, Time, `Trial type`) %>%
+  summarise(
+    acc_m = mean(acc, na.rm = TRUE), acc_sd = sd(acc, na.rm = TRUE),
+    rtc_m = mean(rtc, na.rm = TRUE), rtc_sd = sd(rtc, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+abort_on_nonfinite(core_tab_stats, "Core descriptives summary")
+
+core_tab <- core_tab_stats %>%
+  mutate(
+    `Accuracy (%)` = sprintf("%.1f (%.1f)", 100 * acc_m, 100 * acc_sd),
+    `Choice RT (ms)` = sprintf("%.0f (%.0f)", rtc_m, rtc_sd)
+  ) %>%
+  transmute(Time, `Trial type`, Group,
+            `Accuracy (%)`, `Choice RT (ms)`) %>%
+  arrange(Time, `Trial type`, Group)
+
+ft_core <- ft_from_df(
+  core_tab,
+  widths = c(
+    Time = 0.60,
+    `Trial type` = 0.95,
+    Group = 0.95,
+    `Accuracy (%)` = 1.20,
+    `Choice RT (ms)` = 1.40
+  ),
+  font_size = 10.5,
+  left_cols = c("Time", "Trial type", "Group"),
+  max_width = 6.5,
+  padding_value = 1.5
+) |>
+  flextable::set_table_properties(layout = "fixed", width = 1) |>
+  flextable::merge_v(j = c("Time", "Trial type"), part = "body") |>
+  flextable::valign(j = c("Time", "Trial type"), valign = "top", part = "body") |>
+  flextable::border_remove() |>
+  flextable::hline_top(
+    border = officer::fp_border(color = "black", width = 1),
+    part = "all"
+  ) |>
+  flextable::hline_bottom(
+    border = officer::fp_border(color = "black", width = 1),
+    part = "all"
+  ) |>
+  flextable::hline(
+    i = 1,
+    border = officer::fp_border(color = "black", width = 0.5),
+    part = "header"
+  ) |>
+  flextable::hline(
+    i = c(2, 6, 8),
+    j = 2:5,
+    border = officer::fp_border(color = "black", width = 0.35),
+    part = "body"
+  ) |>
+  flextable::hline(
+    i = 4,
+    j = 1:5,
+    border = officer::fp_border(color = "black", width = 0.5),
+    part = "body"
+  )
+
+saveRDS(
+  ft_core,
+  here("outputs/tables/publication/tbl_core_descriptives.ft.rds")
+)
+write_kable_md(core_tab, file.path(tables_dir, "tbl_core_descriptives.md"),
+               caption = "Core descriptives by trial type, time, and group",
+               id = "tbl-core-descriptives")
+
+
+# Figure 2: Confidence ratings at T1 (Direct: A–B vs B–C)
+# Replaces previous mean-based plots with a proportion plot to respect the 3-point ordinal scale
+# Faceted by Accuracy to show metacognitive sensitivity
+d_t1 <- readr::read_rds(here("data/processed/df_primary.rds")) %>%
+  filter(session == "first", type %in% c("ab", "bc")) %>%
+  mutate(
+    Group = recode_group_publication(group),
+    Trial = factor(type, levels = c("ab", "bc"), labels = c("A–B", "B–C")),
+    Outcome = factor(correct, levels = c(0, 1), labels = c("Incorrect", "Correct")),
+    T1_conf = factor(as.integer(d_learning_confidence), levels = c(1, 2, 3), labels = c("Definitely", "Probably", "Guessing"))
+  ) %>%
+  filter(!is.na(T1_conf), !is.na(Outcome))
+
+t1_conf_tab <- d_t1 %>%
+  count(Group, Trial, Outcome, T1_conf, name = "n") %>%
+  group_by(Group, Trial, Outcome) %>%
+  mutate(prop = n / sum(n)) %>%
+  ungroup()
+
+fig_conf_t1 <- ggplot(t1_conf_tab, aes(x = Trial, y = prop, fill = T1_conf)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  facet_grid(Group ~ Outcome) +
+  labs(x = "Trial Type (T1)", y = "Proportion of Trials", fill = "Confidence") +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1), expand = expansion(mult = c(0, 0.05))) +
+  # Use custom blues to match Axon tone (#3B4CCA) for ordinal levels
+  scale_fill_manual(values = c("#3B4CCA", "#7DA7D9", "#DEEBF7")) + 
+  theme_axon(base_size = 12, legend_pos = c(0.25, 0.98)) +
+  theme(panel.grid.minor = element_blank(), panel.grid.major.x = element_blank())
+
+ggsave_publication("fig_confidence_ratings", fig_conf_t1, width = 8, height = 5)
+
+# T2 source ratings used by the A–C calibration figure
+d_t2_src <- readr::read_rds(here("data/processed/df_primary.rds")) %>%
+  filter(time_point == "T2", type %in% c("ab", "bc", "ac")) %>%
+  mutate(
+    Group = recode_group_publication(group),
+    Trial = factor(type, levels = c("ab", "bc", "ac"), labels = c("A–B", "B–C", "A–C")),
+    Outcome = factor(correct, levels = c(0, 1), labels = c("Incorrect", "Correct")),
+    Source = factor(as.integer(d_source_confidence), levels = 1:5)
+  ) %>%
+  filter(!is.na(Source), !is.na(Outcome))
+
+
+# [NEW] Calibration Plot: A–C Accuracy by Source Rating (T2)
+# Checks if "Feeling Indirect" (1) predicts higher accuracy than "Feeling Direct" (5)
+ac_calib_raw <- d_t2_src %>%
+  filter(Trial == "A–C") %>%
+  filter(!is.na(Source), !is.na(correct)) %>%
+  group_by(id, Group, Source) %>%
+  summarise(
+    acc = mean(correct, na.rm = TRUE),
+    .groups = "drop"
+  )
+assert_plot_data(ac_calib_raw, "acc", "Figure 6 calibration raw data")
+
+ac_calib <- d_t2_src %>%
+  filter(Trial == "A–C") %>%
+  filter(!is.na(Source), !is.na(correct)) %>%
+  group_by(Group, Source) %>%
+  summarise(
+    n = n(),
+    acc = mean(correct, na.rm = TRUE),
+    se = sqrt(acc * (1 - acc) / n),
+    .groups = "drop"
+  )
+assert_plot_data(ac_calib, c("acc", "se"), "Figure 6 calibration data")
+
+ac_calib_overall <- d_t2_src %>%
+  filter(Trial == "A–C") %>%
+  filter(!is.na(Source), !is.na(correct)) %>%
+  group_by(Source) %>%
+  summarise(
+    n = n(),
+    acc = mean(correct, na.rm = TRUE),
+    se = sqrt(acc * (1 - acc) / n),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    acc_pct_str_1dp = sprintf("%.1f", 100 * acc),
+    se_pct_str_1dp = sprintf("%.1f", 100 * se)
+  )
+
+ac_calib_overall_entries <- lapply(seq_len(nrow(ac_calib_overall)), function(i) {
+  list(
+    n = ac_calib_overall$n[[i]],
+    acc = ac_calib_overall$acc[[i]],
+    se = ac_calib_overall$se[[i]],
+    acc_pct_str_1dp = ac_calib_overall$acc_pct_str_1dp[[i]],
+    se_pct_str_1dp = ac_calib_overall$se_pct_str_1dp[[i]]
+  )
+})
+names(ac_calib_overall_entries) <- paste0("rating_", ac_calib_overall$Source)
+
+write_summary(
+  "source",
+  list(
+    calibration = list(
+      ac = list(
+        overall = list(
+          ratings = ac_calib_overall_entries
+        )
+      )
+    )
+  )
+)
+
+fig_ac_calib <- ggplot(ac_calib, aes(x = Source, y = acc, color = Group, group = Group)) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey40") +
+  geom_jitter(
+    data = ac_calib_raw,
+    aes(x = Source, y = acc, colour = Group),
+    width = 0.08,
+    height = 0.02,
+    alpha = axon_raw_point_alpha,
+    size = 1.1,
+    inherit.aes = FALSE
+  ) +
+  geom_line(linewidth = axon_group_linewidth) +
+  geom_point(size = axon_group_point_size, alpha = 0.9) +
+  geom_errorbar(aes(ymin = pmax(0, acc - se), ymax = pmin(1, acc + se)), width = axon_group_errorbar_width, linewidth = axon_group_errorbar_linewidth) +
+  labs(x = "Source Rating (1=Indirect ... 5=Direct)", y = "A–C Accuracy (Proportion Correct)", color = "Group") +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1), expand = expansion(mult = c(0, 0.05))) +
+  scale_colour_group_axon() +
+  theme_axon(base_size = 12) +
+  theme(panel.grid.minor = element_blank())
+
+ggsave_publication("fig_ac_source_calibration", fig_ac_calib, width = 6, height = 4.5)
+
+# Figure 3: Indirect inference accuracy at T2 (with chance line)
+# Calculate participant-level means from the final analysis dataset
+df_ac_summ <- readr::read_rds(here("data/processed/df_primary.rds")) %>%
+  filter(time_point == "T2", type == "ac") %>%
+  mutate(Group = recode_group_publication(group)) %>%
+  group_by(id, Group) %>%
+  summarise(
+    n_trials = dplyr::n(),
+    acc = mean(correct, na.rm = TRUE) * 100,
+    .groups = "drop"
+  ) %>%
+  filter(n_trials > 0)
+assert_plot_data(df_ac_summ, "acc", "Figure 4 participant accuracy data")
+
+fig_indirect <- df_ac_summ %>%
+  ggplot(aes(x = Group, y = acc, fill = Group, colour = Group)) +
+  # Raincloud style: Light Violin + Box + Jitter + MeanSE
+  geom_violin(width = 0.8, alpha = axon_fill_alpha, colour = NA, trim = FALSE) +
+  geom_boxplot(alpha = 0.22, outlier.shape = NA, width = 0.35, linewidth = 0.8) +
+  geom_jitter(width = 0.10, height = 0, alpha = axon_raw_point_alpha, size = 1.3) +
+  stat_summary(fun.data = mean_se, geom = "pointrange", colour = "black", linewidth = axon_group_errorbar_linewidth, size = 0.5) +
+  geom_hline(yintercept = 50, linetype = "dashed", colour = "grey40") +
+  annotate("text", x = 0.6, y = 50, label = "Chance", colour = "grey40", size = 3, hjust = 0, vjust = -0.5) +
+  labs(x = NULL, y = "A–C Accuracy at T2 (%)", fill = "Group", colour = "Group") +
+  scale_y_continuous(breaks = seq(0, 100, 25), expand = expansion(mult = c(0, 0))) +
+  scale_fill_group_axon() +
+  scale_colour_group_axon() +
+  theme_axon(base_size = 12) +
+  theme(legend.position = "none", plot.margin = margin(6, 18, 6, 6)) +
+  coord_cartesian(ylim = c(0, 100), clip = "off")
+
+ggsave_publication("fig_indirect_inference_t2", fig_indirect, width = 6.5, height = 5)
+
+"# (Removed duplicate three_way_tbl write block; consolidated above)"
+
+
+# Figure: H5 premise source ratings and A–C accuracy, from the reported
+# monotonic Bayesian model (banino_monotonic). Processed source ratings run
+# from 1 = definitely indirect to 5 = definitely direct.
+fit_h5 <- readRDS(here("outputs/models/banino_monotonic.rds"))
+h5_data <- fit_h5$data
+h5_levels <- levels(h5_data$ABsrc_ord)
+h5_cols <- c("A–B" = "ABsrc_ord", "B–C" = "BCsrc_ord")
+
+# Model estimates at each rating of one premise, averaged over the observed
+# ratings of the other premise within each group (random effects set to zero)
+h5_pred <- tidyr::expand_grid(premise = names(h5_cols), group_f = levels(h5_data$group_f), rating = h5_levels) %>%
+  purrr::pmap_dfr(function(premise, group_f, rating) {
+    nd <- h5_data[h5_data$group_f == group_f, ]
+    nd[[h5_cols[[premise]]]] <- factor(rating, levels = h5_levels, ordered = TRUE)
+    ep <- rowMeans(brms::posterior_epred(fit_h5, newdata = nd, re_formula = NA))
+    tibble(premise, group_f, rating = as.integer(rating),
+           prob = median(ep), low = unname(quantile(ep, 0.025)), high = unname(quantile(ep, 0.975)))
+  }) %>%
+  mutate(group_f = recode_group_publication(group_f))
+assert_plot_data(h5_pred, c("prob", "low", "high"), "Figure 6 H5 model estimates")
+write_summary("secondary", list(banino = list(n_trials = nrow(h5_data))), replace = TRUE)
+
+h5_obs <- purrr::imap_dfr(h5_cols, function(col, premise) {
+  h5_data %>% transmute(premise = premise, group_f, rating = as.integer(as.character(.data[[col]])), AC_correct)
+}) %>%
+  group_by(premise, group_f, rating) %>%
+  summarise(acc = mean(AC_correct), n = n(), .groups = "drop") %>%
+  mutate(group_f = recode_group_publication(group_f))
+
+fig_banino <- ggplot(h5_pred, aes(x = rating, y = prob, colour = group_f, fill = group_f)) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey40") +
+  geom_ribbon(aes(ymin = low, ymax = high), alpha = axon_fill_alpha, colour = NA) +
+  geom_line(linewidth = axon_group_linewidth) +
+  geom_point(data = h5_obs, aes(y = acc, size = n), shape = 21, fill = "white", stroke = 0.8) +
+  facet_wrap(~ premise, labeller = labeller(premise = function(x) paste(x, "source rating"))) +
+  scale_x_continuous(breaks = 1:5, expand = expansion(add = 0.3)) +
+  scale_y_continuous(limits = c(0, 1), labels = scales::percent_format(accuracy = 1), expand = expansion(mult = c(0, 0))) +
+  scale_size_area(max_size = 4, guide = "none") +
+  labs(x = "Premise source rating (1 = definitely indirect, 5 = definitely direct)", y = "P(A–C correct)", colour = "Group", fill = "Group") +
+  scale_colour_group_axon() +
+  scale_fill_group_axon() +
+  theme_axon(base_size = 12) +
+  theme(panel.grid.minor = element_blank(), panel.spacing.x = unit(1.5, "lines"),
+        strip.text = element_text(margin = margin(4, 0, 4, 0)))
+ggsave_publication("fig_source_sleep_interaction", fig_banino, width = 8, height = 4.5)
+
+# Figure: A–C accuracy by weakest T1 premise strength with ±1 SE, lines by Group
+# Use the final analysis dataset across all publication outputs
+df <- readr::read_rds(here("data/processed/df_primary.rds"))
+# Sanity check: participant count must match YAML summary
+sumy_path <- here("outputs", "summary.yml")
+if (!file.exists(sumy_path)) stop("Required outputs/summary.yml not found. Run prior stages before 05_publication_outputs.qmd.")
+sumy <- yaml::read_yaml(sumy_path)
+if (!is.null(sumy$participants$n_analyzed)) {
+  n_expected <- as.integer(sumy$participants$n_analyzed)
+  n_actual   <- dplyr::n_distinct(df$id)
+  if (!is.na(n_expected) && n_expected != n_actual) {
+    stop(sprintf("Analysis sample mismatch: participants.n_analyzed=%d but df_primary has %d unique ids.", n_expected, n_actual))
+  }
+}
+df <- df %>% mutate(group_f = recode_group_publication(group))
+
+d_t1 <- df %>%
+  filter(time_point == "T1", type %in% c("ab", "bc"), association_type == "Direct") %>%
+  transmute(
+    id,
+    group,
+    item,
+    type,
+    correct = as.integer(correct),
+    d_learning_confidence = as.numeric(d_learning_confidence)
+  ) %>%
+  .dedupe_t1_premise() %>%
+  mutate(premise_strength_T1 = .score_t1_premise_strength(correct, d_learning_confidence))
+ab_strength <- d_t1 %>% filter(type == "ab") %>% transmute(id, group, item, AB_strength_T1 = premise_strength_T1)
+bc_strength <- d_t1 %>% filter(type == "bc") %>% transmute(id, group, item, BC_strength_T1 = premise_strength_T1)
+
+ac_t2 <- df %>% filter(time_point == "T2", type == "ac") %>% transmute(id, group, item, group_f, AC_correct = correct)
+
+dd_gate <- ac_t2 %>%
+  left_join(ab_strength, by = c("id", "group", "item")) %>%
+  left_join(bc_strength, by = c("id", "group", "item")) %>%
+  mutate(
+    weakest_strength_T1 = pmin(AB_strength_T1, BC_strength_T1, na.rm = FALSE)
+  ) %>%
+  filter(!is.na(weakest_strength_T1), !is.na(AC_correct))
+
+# [PARTICIPANT DATA] Participant means per confidence bin
+pp_gate <- dd_gate %>%
+  mutate(weakest_strength_T1 = as.integer(weakest_strength_T1)) %>%
+  group_by(id, group_f, weakest_strength_T1) %>%
+  summarise(acc = mean(AC_correct, na.rm = TRUE), .groups = "drop")
+
+acc_by_conf <- dd_gate %>%
+  mutate(weakest_strength_T1 = as.integer(weakest_strength_T1)) %>%
+  group_by(group_f, weakest_strength_T1) %>%
+  summarise(n = n(), acc = mean(AC_correct, na.rm = TRUE), se = sqrt(acc * (1 - acc) / n), .groups = "drop")
+assert_plot_data(acc_by_conf, c("acc", "se"), "Figure 9 summary data")
+
+fig_gate <- ggplot() +
+  # Ghost points (Binned participant means) - aligned with RT style (size 1.4, alpha 0.4)
+  geom_jitter(data = pp_gate, aes(x = weakest_strength_T1, y = acc, colour = group_f),
+              width = 0.15, height = 0, alpha = axon_raw_point_alpha, size = 1.1) +
+  # Group Summary
+  geom_line(data = acc_by_conf, aes(x = weakest_strength_T1, y = acc, colour = group_f, group = group_f), linewidth = axon_group_linewidth) +
+  geom_point(data = acc_by_conf, aes(x = weakest_strength_T1, y = acc, colour = group_f), size = axon_group_point_size) +
+  geom_errorbar(data = acc_by_conf, aes(x = weakest_strength_T1, ymin = pmax(0, acc - se), ymax = pmin(1, acc + se), colour = group_f), width = axon_group_errorbar_width, linewidth = axon_group_errorbar_linewidth) +
+  geom_hline(yintercept = 0.5, linetype = "dashed", colour = "grey40") +
+  scale_x_continuous(limits = c(-0.25, 3.25), breaks = 0:3, labels = c("Incorrect", "Correct + guessing", "Correct + probably", "Correct + definitely")) +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1), expand = expansion(mult = c(0, 0))) +
+  labs(x = "Weakest T1 premise strength", y = "A–C accuracy", colour = "Group") +
+  scale_colour_group_axon() +
+  theme_axon(base_size = 12)
+ggsave_publication("fig_premise_strength_sleep_interaction", fig_gate, width = 6.5, height = 4.5)
+
+# Figure: Choice reaction time by group and trial type (geometric means)
+summarise_rt <- function(df_in, rt_col) {
+  df_in %>% filter(!is.na(.data[[rt_col]]), .data[[rt_col]] <= 4999) %>%
+    group_by(group_f, type_f) %>%
+    summarise(n = n(), geo_mean = exp(mean(log(.data[[rt_col]]))), se_log = sd(log(.data[[rt_col]])) / sqrt(n),
+              ci_low = exp(mean(log(.data[[rt_col]])) - 1.96 * se_log), ci_high = exp(mean(log(.data[[rt_col]])) + 1.96 * se_log), .groups = "drop")
+}
+
+d_t2_choice <- df %>% filter(time_point == "T2", type %in% c("ab", "bc", "ac"), !choice_timeout) %>% mutate(type_f = factor(type, levels = c("ab", "bc", "ac")))
+rt_df <- summarise_rt(d_t2_choice, "reaction_time") %>%
+  mutate(se_lin = geo_mean * se_log)  # Delta-method ±1 SE on original scale
+
+# [PARTICIPANT DATA] Geometric means per participant (more honest than trial violins)
+rt_pp <- d_t2_choice %>%
+  filter(!is.na(reaction_time), reaction_time <= 4999) %>%
+  group_by(id, group_f, type_f) %>%
+  summarise(rt_geo = exp(mean(log(reaction_time))), .groups="drop")
+assert_plot_data(rt_df, c("geo_mean", "se_lin"), "Figure 5 choice RT summary data")
+
+# Offset the two groups at each trial type so lines join their own points
+rt_offset <- function(d) as.numeric(d$type_f) + ifelse(as.integer(factor(d$group_f)) == 1, -0.12, 0.12)
+rt_df$x <- rt_offset(rt_df)
+rt_pp$x <- rt_offset(rt_pp)
+# y-scale covers participant means as well as the group error bars
+rt_ymax <- max(c(rt_pp$rt_geo, rt_df$geo_mean + rt_df$se_lin), na.rm = TRUE) * 1.03
+
+fig_rt <- ggplot(rt_df, aes(x = x, y = geo_mean, colour = group_f, group = group_f)) +
+  # LAYER 1: Participant geometric means (Ghost points)
+  geom_point(data = rt_pp, aes(x = x, y = rt_geo, colour = group_f),
+             size = 1.1, alpha = axon_raw_point_alpha, inherit.aes = FALSE) +
+  # LAYER 2: Group Summary
+  geom_point(size = axon_group_point_size) +
+  geom_line(linewidth = axon_group_linewidth) +
+  geom_errorbar(aes(ymin = pmax(0, geo_mean - se_lin), ymax = geo_mean + se_lin),
+                width = axon_group_errorbar_width, linewidth = axon_group_errorbar_linewidth) +
+  labs(x = "Trial type", y = "Mean RT (ms)", colour = "Group") +
+  scale_x_continuous(breaks = 1:3, labels = c("A–B", "B–C", "A–C")) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0))) +
+  scale_colour_group_axon() +
+  theme_axon(base_size = 12) +
+  theme(legend.position = "inside", legend.position.inside = c(0.02, 0.98), legend.justification = c(0, 1)) +
+  coord_cartesian(ylim = c(0, rt_ymax))
+ggsave_publication("fig_rt_by_group", fig_rt, width = 6.5, height = 4.5)
+
+## (Omitted) RT summary table — figure retained
+
+# Data figure inventory
+```
+
+## Summary and Checks
+
+```{r}
+figs <- list.files(here("outputs/figures/publication"), full.names = TRUE)
+tabs <- list.files(here("outputs/tables/publication"), full.names = TRUE)
+reported_data_figs <- c(
+  "fig_three_way_interaction.png",
+  "fig_indirect_inference_t2.png",
+  "fig_rt_by_group.png",
+  "fig_ac_source_calibration.png",
+  "fig_source_sleep_interaction.png",
+  "fig_confidence_ratings.png",
+  "fig_premise_strength_sleep_interaction.png"
+)
+data_fig_paths <- file.path(here("outputs/figures/publication"), reported_data_figs)
+
+figs_tbl <- tibble(Figures = reported_data_figs)
+tabs_tbl <- tibble(Tables = basename(tabs))
+
+knitr::kable(figs_tbl, caption = sprintf("Reported data figures (%d)", length(reported_data_figs)))
+knitr::kable(tabs_tbl, caption = sprintf("Tables (%d)", length(tabs)))
+```
+
+### Figure Thumbnails
+
+Below are embedded previews of any generated PNG figures for a quick visual check.
+
+```{r}
+if (all(file.exists(data_fig_paths))) {
+  figure_links <- paste0("![](../../figures/publication/", reported_data_figs, ")")
+  writeLines(figure_links)
+} else {
+  stop("Missing expected publication figure thumbnail files.")
+}
+```

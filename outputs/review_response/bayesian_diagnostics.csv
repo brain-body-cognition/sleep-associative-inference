@@ -1,0 +1,3 @@
+model,observations,draws,rhat_max,ess_bulk_min,ess_tail_min,divergences,max_treedepth_hits
+T1 both premises correct,2526,4000,1.0063556298157335,722.6999119175933,1217.6020857288806,0,0
+T2 premise-count model,3319,4000,1.0061372754424196,583.8139892241527,1315.130296962633,0,0

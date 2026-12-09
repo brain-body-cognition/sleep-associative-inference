@@ -1,0 +1,142 @@
+---
+title: "High performers (Bayesian follow-up)"
+author: "Shane Lindsay"
+format:
+  gfm:
+    toc: true
+    number-sections: false
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Exploratory follow-up reported in the manuscript Results. High performers are
+participants in the primary sample whose delayed (T2) direct accuracy, averaged
+across A–B and B–C trials, is at least .75. Their T2 A–C accuracy is modelled
+with the same Bernoulli model, priors and sampler settings as the primary H2
+model (`h2_ac_brms`).
+
+```{r setup}
+library(dplyr)
+library(here)
+library(brms)
+library(posterior)
+library(yaml)
+source(here("R", "utils_summaries.R"))
+
+options(mc.cores = 4, contrasts = c("contr.sum", "contr.poly"))
+smoke <- tolower(Sys.getenv("BRMS_SMOKE", "FALSE")) %in% c("1", "true", "yes")
+chains <- if (smoke) 2L else 4L
+iter <- if (smoke) 400L else 2000L
+warmup <- iter / 2
+```
+
+## Subgroup
+
+```{r data}
+df <- readRDS(here("data/processed/df_primary.rds"))
+hi_cutoff <- 0.75
+
+direct_t2 <- df %>%
+  filter(time_point == "T2", type %in% c("ab", "bc")) %>%
+  group_by(id) %>%
+  summarise(acc = mean(correct), .groups = "drop")
+hi_ids <- direct_t2$id[direct_t2$acc >= hi_cutoff]
+
+d_hi <- df %>%
+  filter(time_point == "T2", type == "ac", id %in% hi_ids) %>%
+  mutate(
+    group_f = factor(group, levels = c("AM_PM", "PM_AM"), labels = c("Wake", "Sleep")),
+    id = factor(id),
+    item = factor(item)
+  )
+contrasts(d_hi$group_f) <- contr.treatment(2, base = 1)
+
+n_by_group <- d_hi %>% distinct(id, group_f) %>% count(group_f)
+n_by_group
+c(participants = length(hi_ids), trials = nrow(d_hi))
+```
+
+## Model
+
+```{r fit}
+priors <- c(
+  set_prior("normal(0, 1.5)", class = "Intercept"),
+  set_prior("normal(0, 0.5)", class = "b"),
+  set_prior("student_t(3, 0, 2.5)", class = "sd")
+)
+
+fit <- brm(
+  correct ~ group_f + (1 | id) + (1 | item),
+  data = d_hi,
+  family = bernoulli(),
+  prior = priors,
+  backend = "cmdstanr",
+  threads = threading(1),
+  chains = chains, iter = iter, warmup = warmup,
+  control = list(adapt_delta = 0.95, max_treedepth = 12),
+  seed = 2025,
+  file = if (smoke) NULL else here("outputs/models/high_perf_bayes_ac_hi"),
+  file_refit = "never",
+  refresh = 0
+)
+summary(fit)
+```
+
+## Summaries
+
+The overall estimate is the equal-weight average of the two schedule
+predictions, computed within each posterior draw.
+
+```{r summaries}
+nd <- data.frame(group_f = factor(c("Wake", "Sleep"), levels = levels(d_hi$group_f)))
+ep <- posterior_epred(fit, newdata = nd, re_formula = NA)
+overall <- rowMeans(ep)
+
+prob_summary <- function(x) {
+  q <- unname(quantile(x, c(0.025, 0.975)))
+  list(median = median(x), low = q[1], high = q[2], prob_cri_str = prob_ci_str(median(x), q[1], q[2]))
+}
+
+draws <- summarise_draws(fit, default_convergence_measures())
+np <- nuts_params(fit)
+diagnostics <- list(
+  rhat_max = max(draws$rhat, na.rm = TRUE),
+  ess_bulk_min = min(draws$ess_bulk, na.rm = TRUE),
+  ess_tail_min = min(draws$ess_tail, na.rm = TRUE),
+  n_divergent = sum(np$Parameter == "divergent__" & np$Value == 1)
+)
+
+grp_par <- grep("^b_group_f", variables(fit), value = TRUE)
+stopifnot(length(grp_par) == 1)
+b_grp <- as_draws_df(fit)[[grp_par]]
+high_perf <- list(
+  hi_cutoff = hi_cutoff,
+  n_high = length(hi_ids),
+  n_high_wake = n_by_group$n[n_by_group$group_f == "Wake"],
+  n_high_sleep = n_by_group$n[n_by_group$group_f == "Sleep"],
+  n_trials = nrow(d_hi),
+  ac_high_prob = list(Wake = prob_summary(ep[, 1]), Sleep = prob_summary(ep[, 2])),
+  ac_high_overall = c(prob_summary(overall), list(prob_above_50 = mean(overall > 0.5))),
+  group_or = list(
+    or = exp(median(b_grp)),
+    or_cri_str = or_cri_str(exp(median(b_grp)), exp(quantile(b_grp, 0.025)), exp(quantile(b_grp, 0.975)))
+  ),
+  diagnostics = diagnostics,
+  sampling = list(chains = chains, iter = iter, warmup = warmup, smoke = smoke)
+)
+str(high_perf)
+
+if (!smoke) {
+  dir.create(here("outputs/summaries"), recursive = TRUE, showWarnings = FALSE)
+  write_yaml(high_perf, here("outputs/summaries/high_perf_bayes.yml"))
+  write_summary("high_perf", high_perf, replace = TRUE)
+}
+```
+
+## Session info
+
+```{r session}
+sessionInfo()
+```

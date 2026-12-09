@@ -1,0 +1,38 @@
+{
+  "title": "Data, analysis code, and fitted models for: No evidence that overnight sleep improves associative inference",
+  "description": "De-identified trial-level behavioural data (N = 167; P001-P167), participant sleepiness and retention-interval summaries, variable codebook, pinned R/Quarto environment, reproducible analysis scripts, and fitted Bayesian multilevel (brms) models for Wibroe & Lindsay, 'No evidence that overnight sleep improves associative inference'. Code is MIT-licensed; data, fitted models, and documentation are CC BY 4.0.",
+  "upload_type": "dataset",
+  "creators": [
+    {
+      "name": "Wibroe, Johannes",
+      "affiliation": "Institute of Neurophysiology, Charité – Universitätsmedizin Berlin"
+    },
+    {
+      "name": "Lindsay, Shane",
+      "affiliation": "School of Psychology and Social Work, University of Hull",
+      "orcid": "0000-0002-0068-3468"
+    }
+  ],
+  "keywords": [
+    "sleep",
+    "memory consolidation",
+    "associative inference",
+    "paired-associate inference",
+    "relational memory",
+    "Bayesian multilevel models"
+  ],
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/brain-body-cognition/sleep-associative-inference/tree/v1.0.0",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.31234/osf.io/836jh_v1",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
+    }
+  ]
+}

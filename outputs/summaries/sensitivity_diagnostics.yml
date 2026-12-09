@@ -1,0 +1,110 @@
+versions:
+  R: 4.4.3
+  brms: 2.22.0
+  cmdstanr: 0.9.0
+  CmdStan: 2.36.0
+data_preflight:
+  counts:
+    h7_rt_choice_correct_gaussian:
+      participants: 167
+      trials: 6794
+      participant_sessions: 167
+    h1_sss_brms:
+      participants: 167
+      trials: 13320
+      participant_sessions: 333
+      sss_mean: 3.2372372
+    h2_sss_brms:
+      participants: 167
+      trials: 3319
+      participant_sessions: 167
+      sss_mean: 3.239521
+  missing_sss:
+    id: P058
+    time_point: T1
+    'n': 40
+models:
+  h7_rt_choice_correct_gaussian:
+    participants: 167
+    trials: 6794
+    diagnostics:
+      rhat_max: 1.0089437
+      ess_bulk_min: 421.5976684
+      ess_tail_min: 533.4808861
+      n_divergent: 0
+      n_treedepth_hits: 0
+      max_treedepth: 12
+      flagged: no
+    sampling:
+      chains: 4
+      iter: 2000.0
+      warmup: 1000.0
+      adapt_delta: 0.95
+      max_treedepth: 12
+      threads: 1
+      seed: 2025
+    loo:
+      elpd_loo: -1630.3311712
+      se_elpd_loo: 74.0657116
+      looic: 3260.6623423
+      p_loo: 307.0654241
+      'n': 6794
+      pareto_k_max: 0.7269302
+      pareto_k_gt_0_7: 1
+      pareto_k_gt_1: 0
+  h1_sss_brms:
+    participants: 167
+    trials: 13320
+    diagnostics:
+      rhat_max: 1.0096982
+      ess_bulk_min: 517.2667639
+      ess_tail_min: 655.6869909
+      n_divergent: 0
+      n_treedepth_hits: 0
+      max_treedepth: 12
+      flagged: no
+    sampling:
+      chains: 4
+      iter: 2000.0
+      warmup: 1000.0
+      adapt_delta: 0.95
+      max_treedepth: 12
+      threads: 1
+      seed: 2025
+    loo:
+      elpd_loo: -5386.1914736
+      se_elpd_loo: 65.007458
+      looic: 10772.3829471
+      p_loo: 283.3825383
+      'n': 13320
+      pareto_k_max: 0.4614818
+      pareto_k_gt_0_7: 0
+      pareto_k_gt_1: 0
+  h2_sss_brms:
+    participants: 167
+    trials: 3319
+    diagnostics:
+      rhat_max: 1.008796
+      ess_bulk_min: 672.6166358
+      ess_tail_min: 1272.0177521
+      n_divergent: 0
+      n_treedepth_hits: 0
+      max_treedepth: 12
+      flagged: no
+    sampling:
+      chains: 4
+      iter: 2000.0
+      warmup: 1000.0
+      adapt_delta: 0.95
+      max_treedepth: 12
+      threads: 1
+      seed: 2025
+    loo:
+      elpd_loo: -2090.8529724
+      se_elpd_loo: 19.2924348
+      looic: 4181.7059448
+      p_loo: 118.8582345
+      'n': 3319
+      pareto_k_max: 0.3874818
+      pareto_k_gt_0_7: 0
+      pareto_k_gt_1: 0

@@ -1,0 +1,8 @@
+id: banino_monotonic
+engine: brms
+family: bernoulli
+started: 2026-06-30 12:12:42.587943
+ended: 2026-06-30 12:26:23.465222
+elapsed_sec: 820.8774064
+singular: .na
+n_divergent: 0

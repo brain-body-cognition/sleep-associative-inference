@@ -1,0 +1,8 @@
+id: h7_rt_choice_gaussian
+engine: brms
+family: gaussian
+started: 2026-11-07 08:42:56.269262
+ended: 2026-11-07 08:57:19.819464
+elapsed_sec: 863.5503044
+singular: .na
+n_divergent: 0

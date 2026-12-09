@@ -1,0 +1,29 @@
+id: h7_rt_choice_correct_gaussian
+engine: brms
+family: gaussian
+started: 2026-10-24 23:41:01.032471
+ended: 2026-10-24 23:48:28.261194
+elapsed_sec: 447.2288187
+singular: .na
+n_divergent: 0
+rhat_max: 1.0089437
+ess_bulk_min: 421.5976684
+ess_tail_min: 533.4808861
+n_treedepth_hits: 0
+max_treedepth: 12
+flagged: no
+participants: 167
+trials: 6794
+versions:
+  R: 4.4.3
+  brms: 2.22.0
+  cmdstanr: 0.9.0
+  CmdStan: 2.36.0
+sampling:
+  chains: 4
+  iter: 2000.0
+  warmup: 1000.0
+  adapt_delta: 0.95
+  max_treedepth: 12
+  threads: 1
+  seed: 2025

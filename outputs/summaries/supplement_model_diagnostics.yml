@@ -1,0 +1,55 @@
+models:
+- model: H1 direct accuracy
+  observations: '13,360'
+  rhat_max: '1.011'
+  ess_bulk_min: '517'
+  divergences: 0
+- model: H2 A–C accuracy
+  observations: '3,319'
+  rhat_max: '1.008'
+  ess_bulk_min: '647'
+  divergences: 0
+- model: H3 choice RT
+  observations: '9,238'
+  rhat_max: '1.008'
+  ess_bulk_min: '604'
+  divergences: 0
+- model: H4 A–C source rating
+  observations: '2,842'
+  rhat_max: '1.003'
+  ess_bulk_min: '1,860'
+  divergences: 0
+- model: H5 source attribution
+  observations: '2,007'
+  rhat_max: '1.011'
+  ess_bulk_min: '978'
+  divergences: 0
+- model: H6 premise count
+  observations: '3,319'
+  rhat_max: '1.006'
+  ess_bulk_min: '584'
+  divergences: 0
+- model: H6 weakest premise strength
+  observations: '3,307'
+  rhat_max: '1.011'
+  ess_bulk_min: '654'
+  divergences: 0
+h4_ac_focal_group:
+  variable: b_group_f2
+  rhat: 1.0015263
+  rhat_str: '1.002'
+  ess_bulk: 3150.9962275
+  ess_bulk_str: '3,151'
+h6b_focal_effects:
+  premise_count:
+    variable: bsp_modirect_correct_count_mo
+    rhat: 1.0011402
+    rhat_str: '1.001'
+    ess_bulk: 2276.1058909
+    ess_bulk_str: '2,276'
+  premise_count_x_group:
+    variable: bsp_modirect_correct_count_mo:group_f2
+    rhat: 1.0019993
+    rhat_str: '1.002'
+    ess_bulk: 2121.4060553
+    ess_bulk_str: '2,121'

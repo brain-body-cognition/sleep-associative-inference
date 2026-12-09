@@ -1,0 +1,86 @@
+---
+title: "Metacognition descriptives (T1 confidence and T2 source classification)"
+author: "Shane Lindsay"
+format:
+  gfm:
+    toc: true
+    number-sections: false
+execute:
+  echo: true
+  freeze: auto
+---
+
+Descriptive summaries reported in the manuscript: participant-level T1
+confidence for A–B and B–C pairs, and T2 source-classification accuracy by
+schedule and trial type. Inferential models of these measures are fitted with
+brms (see `config/models.yml`).
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(here)
+here::i_am("scripts/04_metacognition.qmd")
+library(yaml)
+source(here("R", "utils_summaries.R"))
+```
+
+```{r load-data}
+df <- readr::read_rds(here("data/processed/df_primary.rds")) %>%
+  mutate(d_learning_confidence = as.numeric(d_learning_confidence))
+```
+
+## T1 confidence
+
+Ratings range from 1 = definitely correct to 3 = just guessing. Ratings
+recorded after an omitted choice are excluded upstream.
+
+```{r t1-confidence}
+t1_conf <- df %>%
+  filter(time_point == "T1", type %in% c("ab", "bc"), !is.na(d_learning_confidence)) %>%
+  group_by(id, type) %>%
+  summarise(mean_confidence = mean(d_learning_confidence), .groups = "drop") %>%
+  pivot_wider(names_from = type, values_from = mean_confidence) %>%
+  filter(!is.na(ab), !is.na(bc))
+
+conf_summary <- function(x) {
+  list(mean = mean(x), sd = sd(x), mean_str_2dp = num(mean(x), 2), sd_str_2dp = num(sd(x), 2))
+}
+confidence <- list(t1 = list(ab = conf_summary(t1_conf$ab), bc = conf_summary(t1_conf$bc)))
+str(confidence)
+```
+
+## T2 source-classification accuracy
+
+Participant-level percentage of correct source classifications (direct-source
+responses on A–B and B–C trials; indirect-source responses on A–C trials).
+
+```{r source-accuracy}
+source_acc <- df %>%
+  filter(time_point == "T2", !is.na(d_correct)) %>%
+  group_by(id, group, type) %>%
+  summarise(pct = 100 * mean(d_correct), .groups = "drop") %>%
+  group_by(group, type) %>%
+  summarise(n = n(), mean_pct = mean(pct), se_pct = sd(pct) / sqrt(n), .groups = "drop")
+source_acc
+
+acc <- list()
+for (tp in c("ab", "bc", "ac")) {
+  for (g in c("AM_PM", "PM_AM")) {
+    row <- filter(source_acc, type == tp, group == g)
+    key <- if (g == "AM_PM") "wake" else "sleep"
+    acc[[tp]][[key]] <- list(
+      mean_pct = row$mean_pct, se_pct = row$se_pct,
+      mean_pct_str = pct1(row$mean_pct), se_pct_str = num(row$se_pct, 1),
+      mean_pct_str_1dp = num(row$mean_pct, 1), se_pct_str_1dp = num(row$se_pct, 1)
+    )
+  }
+}
+```
+
+```{r emit-yaml}
+write_summary("confidence", confidence, replace = TRUE)
+write_summary("source", list(acc = list(t2 = acc)), replace = TRUE)
+```
+
+```{r session-info}
+sessionInfo()
+```
